@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}Bosh Sahifa - TrollStat{% endblock %}
+
+{% block content %}
+    <!-- 1. ASOSIY STATISTIKA -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <!-- Bugun -->
+        <div class="bg-white p-5 rounded-xl shadow border-b-4 border-blue-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs text-gray-500 uppercase font-bold">Bugungi yo'lovchi</p>
+                    <h3 class="text-3xl font-bold text-slate-800 mt-1">{{ today_count }}</h3>
+                </div>
+                <div class="p-2 bg-blue-100 text-blue-600 rounded-lg">
+                    <i class="fas fa-user-clock"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bu hafta -->
+        <div class="bg-white p-5 rounded-xl shadow border-b-4 border-green-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs text-gray-500 uppercase font-bold">Haftalik jami</p>
+                    <h3 class="text-3xl font-bold text-slate-800 mt-1">{{ week_count }}</h3>
+                </div>
+                <div class="p-2 bg-green-100 text-green-600 rounded-lg">
+                    <i class="fas fa-calendar-week"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bu oy -->
+        <div class="bg-white p-5 rounded-xl shadow border-b-4 border-purple-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs text-gray-500 uppercase font-bold">Oylik jami</p>
+                    <h3 class="text-3xl font-bold text-slate-800 mt-1">{{ month_count }}</h3>
+                </div>
+                <div class="p-2 bg-purple-100 text-purple-600 rounded-lg">
+                    <i class="fas fa-calendar-alt"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Faol Transport -->
+        <div class="bg-white p-5 rounded-xl shadow border-b-4 border-yellow-500">
+            <div class="flex justify-between items-start">
+                <div>
+                    <p class="text-xs text-gray-500 uppercase font-bold">Ishlayotgan trallebuslar</p>
+                    <h3 class="text-3xl font-bold text-slate-800 mt-1">{{ active_buses }} <span class="text-sm font-normal text-gray-400">/ {{ total_buses }}</span></h3>
+                </div>
+                <div class="p-2 bg-yellow-100 text-yellow-600 rounded-lg">
+                    <i class="fas fa-bus"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. GRAFIK QISMI -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-8">
+        <!-- Filtr qismi (o'zgarmas qoladi) -->
+        <div class="lg:col-span-4 bg-white p-6 rounded-xl shadow-md h-full">
+            <h3 class="text-lg font-bold text-slate-800 mb-4 border-b pb-2">
+                <i class="fas fa-search text-blue-500 mr-2"></i>Tezkor navigatsiya
+            </h3>
+            <!-- Bu yerda View-da yozgan mantiq bo'yicha filter tugmalari qo'yish mumkin -->
+             <p class="text-gray-500 text-sm">Hozircha faqat bugungi ma'lumotlar avtomatik ko'rsatilmoqda.</p>
+        </div>
+
+        <!-- Grafik -->
+        <div class="lg:col-span-8 bg-white p-6 rounded-xl shadow-md">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-lg font-bold text-slate-800">Soatlik Yo'lovchi Oqimi (Bugun)</h3>
+            </div>
+            <div class="relative h-64 w-full">
+                <canvas id="passengerChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. TROLLEYBUSLAR RO'YXATI (Jadval) -->
+    <div class="bg-white rounded-xl shadow-md overflow-hidden mb-10">
+        <div class="px-6 py-4 border-b border-gray-200 bg-gray-50">
+            <h3 class="font-bold text-gray-700">Transport vositalari bo'yicha jonli hisobot</h3>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left text-gray-500">
+                <thead class="text-xs text-gray-700 uppercase bg-gray-100">
+                    <tr>
+                        <th class="px-6 py-3">Garaj №</th>
+                        <th class="px-6 py-3">Haydovchi</th>
+                        <th class="px-6 py-3 text-center">Bugungi Yo'lovchi</th>
+                        <th class="px-6 py-3 text-center">So'nggi ma'lumot vaqti</th>
+                        <th class="px-6 py-3 text-center">Holat</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-200">
+                    {% for bus in bus_list %}
+                    <tr class="bg-white hover:bg-gray-50 transition">
+                        <td class="px-6 py-4 font-bold text-gray-900">#{{ bus.number }}</td>
+                        <td class="px-6 py-4">{{ bus.driver_name }}</td>
+                        <td class="px-6 py-4">
+                            <div class="flex items-center gap-2">
+                                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                                    <div class="{{ bus.color_class }} h-2.5 rounded-full" style="width: {{ bus.percent }}%"></div>
+                                </div>
+                                <span class="text-xs font-bold text-gray-700 w-12">{{ bus.today_count }} ta</span>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if bus.last_seen %}
+                                {{ bus.last_seen|date:"H:i" }}
+                            {% else %}
+                                <span class="text-gray-400">-</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-center">
+                            {% if bus.is_active %}
+                                <span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-0.5 rounded border border-green-400">
+                                    <span class="w-2 h-2 bg-green-500 rounded-full inline-block mr-1"></span> Faol
+                                </span>
+                            {% else %}
+                                <span class="bg-red-100 text-red-800 text-xs font-medium px-2.5 py-0.5 rounded border border-red-400">
+                                    <span class="w-2 h-2 bg-red-500 rounded-full inline-block mr-1"></span> Offline
+                                </span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="5" class="text-center py-4">Ma'lumotlar topilmadi.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+{% endblock %}
+
+{% block scripts %}
+    <script>
+        // Grafik (Chart.js) - Viewdan kelgan ma'lumotlar bilan
+        const ctx = document.getElementById('passengerChart').getContext('2d');
+        
+        // Django template o'zgaruvchilari
+        const labels = {{ chart_labels|safe }};
+        const data = {{ chart_data|safe }};
+
+        new Chart(ctx, {
+            type: 'line', // Chiroyli ko'rinish uchun 'line' qildim, xohlasangiz 'bar' qiling
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Yo\'lovchilar soni',
+                    data: data,
+                    borderColor: '#2563eb', // Blue-600
+                    backgroundColor: 'rgba(37, 99, 235, 0.1)',
+                    borderWidth: 3,
+                    tension: 0.4, // Egri chiziq silliqligi
+                    fill: true,
+                    pointBackgroundColor: '#ffffff',
+                    pointBorderColor: '#2563eb',
+                    pointRadius: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: {
+                    legend: {
+                        display: false
+                    }
+                },
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        grid: {
+                            color: '#f3f4f6'
+                        }
+                    },
+                    x: {
+                        grid: {
+                            display: false
+                        }
+                    }
+                }
+            }
+        });
+    </script>
+{% endblock %}

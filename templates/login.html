@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Trolleybus Monitoring - Kirish</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Ikonkalar -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body {
+            /* MAVZUGA MOS RASM: Shahar ichidagi jamoat transporti */
+            background-image: url('https://images.unsplash.com/photo-1570125909232-eb263c188f7e?q=80&w=2071&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+        }
+        
+        /* Glassmorphism - Shisha effekti (Statik) */
+        .glass {
+            background: rgba(17, 24, 39, 0.75); /* To'q rangli fon */
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.4);
+        }
+
+        /* Input maydonlari */
+        .input-glass {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.2s ease;
+        }
+        .input-glass:focus {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: #fbbf24; /* Sariq/Oltin rang (Transportga mos) */
+            outline: none;
+        }
+        
+        /* Placeholder rangi */
+        ::placeholder {
+            color: #9ca3af;
+        }
+
+        /* Avtomatik to'ldirish foni */
+        input:-webkit-autofill,
+        input:-webkit-autofill:hover, 
+        input:-webkit-autofill:focus, 
+        input:-webkit-autofill:active{
+            -webkit-box-shadow: 0 0 0 30px #1f2937 inset !important;
+            -webkit-text-fill-color: white !important;
+            transition: background-color 5000s ease-in-out 0s;
+        }
+    </style>
+</head>
+<body class="h-screen w-full flex items-center justify-center relative">
+
+    <!-- Qoraytirish qavati (Rasm ustidan) -->
+    <div class="absolute inset-0 bg-black/60 z-0"></div>
+
+    <!-- Login Formasi -->
+    <div class="glass w-full max-w-md p-8 rounded-2xl z-10 m-4">
+        
+        <!-- Sarlavha va Logo -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-yellow-500 rounded-full mb-4 shadow-lg shadow-yellow-500/30">
+                <i class="fas fa-bus-alt text-4xl text-gray-900"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-white tracking-tight">Trolleybus Parki</h1>
+            <p class="text-gray-300 text-sm mt-2 font-light">Yo‘lovchi tashish statistikasi tizimi</p>
+        </div>
+
+        <!-- Xatolik xabari -->
+        {% if error %}
+            <div class="mb-6 bg-red-500/20 border border-red-500/50 text-red-200 px-4 py-3 rounded-lg flex items-center gap-3 text-sm backdrop-blur-sm">
+                <i class="fas fa-triangle-exclamation"></i>
+                <span>{{ error }}</span>
+            </div>
+        {% endif %}
+
+        <form method="post" class="space-y-6">
+            {% csrf_token %}
+            
+            <!-- Login -->
+            <div>
+                <label for="username" class="block text-xs uppercase font-bold text-gray-400 mb-2 tracking-wider">Foydalanuvchi</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-id-card text-gray-500"></i>
+                    </div>
+                    <input type="text" name="username" id="username" required 
+                        class="input-glass w-full rounded-lg py-3 pl-10 pr-4 text-sm"
+                        placeholder="Loginni kiriting">
+                </div>
+            </div>
+
+            <!-- Parol -->
+            <div>
+                <label for="password" class="block text-xs uppercase font-bold text-gray-400 mb-2 tracking-wider">Parol</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                        <i class="fas fa-key text-gray-500"></i>
+                    </div>
+                    <input type="password" name="password" id="password" required 
+                        class="input-glass w-full rounded-lg py-3 pl-10 pr-10 text-sm"
+                        placeholder="••••••••">
+                    
+                    <!-- Ko'z tugmasi -->
+                    <button type="button" onclick="togglePassword()" 
+                        class="absolute inset-y-0 right-0 pr-3 flex items-center cursor-pointer text-gray-400 hover:text-white transition-colors outline-none">
+                        <i id="eyeIcon" class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kirish tugmasi -->
+            <button type="submit" 
+                class="w-full bg-gradient-to-r from-yellow-500 to-orange-500 hover:from-yellow-400 hover:to-orange-400 text-gray-900 font-bold py-3.5 px-4 rounded-lg shadow-lg transform transition active:scale-95 duration-200 mt-4">
+                Tizimga kirish
+            </button>
+        </form>
+
+        <!-- Footer -->
+        <div class="mt-8 flex justify-center items-center gap-2 opacity-50">
+            <i class="fas fa-city text-white text-xs"></i>
+            <span class="text-xs text-gray-400">Shahar Transport Boshqarmasi</span>
+        </div>
+    </div>
+
+    <!-- JavaScript - Ko'z funksiyasi -->
+    <script>
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                eyeIcon.classList.remove('fa-eye');
+                eyeIcon.classList.add('fa-eye-slash');
+                eyeIcon.classList.add('text-yellow-400');
+            } else {
+                passwordInput.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+                eyeIcon.classList.remove('text-yellow-400');
+            }
+        }
+    </script>
+</body>
+</html>
